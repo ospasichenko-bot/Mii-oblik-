@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#142234">
   <meta name="description" content="Калькулятор зарплати з календарем перепрацювань і роботи у вихідні.">
   <title>Мій облік 2.1</title>
-  <link rel="stylesheet" href="style.css?v=213">
-  <script type="module" src="app.js?v=213"></script>
+  <link rel="stylesheet" href="style.css?v=214">
+  <script type="module" src="app.js?v=214"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><script type="module" src="sync.js?v=210"></script></head>
 <body>
   <header class="top"><div class="wrap top-inner">
@@ -46,7 +46,7 @@
 
     <section id="work-time" class="card" data-screen="work"><h2>Облік відпрацьованого часу</h2><label class="work-month-label">Місяць <input id="work-month" type="month" min="1900-01" max="2199-12"></label><p id="work-period" class="small"></p><table class="accounts-table work-table"><thead><tr><th>Вид роботи</th><th>Год.</th><th>Сума</th></tr></thead><tbody id="work-totals"></tbody></table><p class="small" id="work-assumption"></p><p class="small">Будні — норма повного місяця за графіком; календар зберігає додаткові години. Відрядження враховано окремою доплатою.</p><button type="button" class="subtle" data-go="work-calendar">Відкрити календар робочих годин</button></section>
     <div class="dashboard">
-      <section class="calendar card" aria-labelledby="calendar-heading">
+      <section class="calendar card" aria-labelledby="calendar-heading"><h1 class="home-heading">Головна</h1>
         <div class="calendar-top">
           <div>
             <h2 id="calendar-heading">Календар</h2>
@@ -58,7 +58,7 @@
         <div class="weekdays" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>НД</span></div>
         <div class="days" id="days" aria-labelledby="month-title"></div>
         <div class="legend"><span><i class="dot overtime"></i>Перепрацювання</span><span><i class="dot weekend"></i>Робота у вихідні</span><span><i class="dot trip"></i>Відрядження</span></div>
-        <div class="calendar-key"><span>🟢 Доходи</span><span>🔴 Витрати</span><span>🔵 Завдання</span><span>🟠 Заявки / платежі</span><span>🟣 Заощадження</span></div><section id="calendar-agenda"><h3 id="agenda-title">Оберіть дату</h3><p id="agenda-work"></p><section class="day-money"><details class="budget-fold"><summary>Події та фінансові операції за день</summary><div id="day-money-list"></div><div class="ledger-actions"><button type="button" data-day-money="income">+ Дохід</button><button type="button" data-day-money="expense">− Витрата</button><button type="button" data-day-money="payout">Зарплата</button></div></details><details class="budget-fold"><summary>Завдання</summary><div id="day-task-list"></div></details><details class="budget-fold"><summary>Заявки</summary><div id="day-extra-list"></div></details></section><button type="button" id="agenda-edit" class="subtle">Робочі години / відрядження</button></section>
+        <div class="calendar-key"><span>🟢 Доходи</span><span>🔴 Витрати</span><span>🔵 Завдання</span><span>🟠 Заявки / платежі</span><span>🟣 Заощадження</span></div><section id="calendar-agenda"><h3 id="agenda-title">Оберіть дату</h3><p id="agenda-work"></p><section class="day-money"><details class="budget-fold"><summary>Події та фінансові операції за день</summary><div id="day-money-list"></div><div class="ledger-actions"><button type="button" data-day-money="income">+ Дохід</button><button type="button" data-day-money="expense">− Витрата</button><button type="button" data-day-money="payout">Зарплата</button></div></details><details class="budget-fold"><summary>Завдання</summary><div id="day-task-list"></div></details><details class="budget-fold"><summary>Заявки</summary><div id="day-extra-list"></div></details></section><button type="button" id="agenda-edit" class="subtle">Робочі години / відрядження</button></section><div id="home-dashboard" aria-label="Огляд розділів"></div>
       </section>
 
       <aside class="side" aria-label="Підсумок зарплати">
