@@ -493,7 +493,7 @@ try {
  tag(byId('home-screen'),'home'); tag(byId('work-time'),'work'); byId('work-month').addEventListener('change',()=>{const m=byId('month-picker');m.value=byId('work-month').value;m.dispatchEvent(new Event('change'));}); tag(document.querySelector('.intro'),'work'); tag(document.querySelector('.settings'),'work'); tag(document.querySelector('.calendar'),'calendar'); tag(document.querySelector('.rules'),'work'); tag(document.querySelector('.summary'),'salary'); tag(document.querySelector('.combined'),'salary'); tag(byId('budget'),'budget');
  const root=byId('money-ledger');
  for(const el of root.children){if(el.matches('dialog'))continue; tag(el,el.matches('.ledger-head,.ledger-payroll')?'salary':el.matches('.ledger-filter,.ledger-history')||el.textContent==='Історія операцій'?'history':'accounts');}
- function go(page){document.body.dataset.page=page;document.querySelectorAll('#calendar-agenda .budget-fold').forEach(x=>{x.open=page!=='home';const q=x.querySelector('summary');if(q){q.tabIndex=page==='calendar'?-1:0;q.onkeydown=page==='calendar'?e=>{if(e.key==='Enter'||e.key===' ')e.preventDefault();}:null;}});document.querySelectorAll('.bottom-nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.go===page);b.setAttribute('aria-current',b.dataset.go===page?'page':'false');});document.querySelector('main').scrollTop=0;window.scrollTo(0,0);}
+ function go(page){document.body.dataset.page=page;if(page==='home'&&activeMonth!==currentMonthKey())setMonth(currentMonthKey());document.querySelectorAll('#calendar-agenda .budget-fold').forEach(x=>{x.open=page!=='home';const q=x.querySelector('summary');if(q){q.tabIndex=page==='calendar'?-1:0;q.onkeydown=page==='calendar'?e=>{if(e.key==='Enter'||e.key===' ')e.preventDefault();}:null;}});document.querySelectorAll('.bottom-nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.go===page);b.setAttribute('aria-current',b.dataset.go===page?'page':'false');});document.querySelector('main').scrollTop=0;window.scrollTo(0,0);}
  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();go(b.dataset.go);}));
  document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>{const target=byId(b.dataset.quick);if(target)target.click();}));
  go('home');
@@ -636,3 +636,36 @@ const about=section('Версія програми · 2.1 (веб)');about.appen
 
 // Numeric input behavior, including dynamically created dialogs.
 {const isNumeric=e=>e instanceof HTMLInputElement&&(e.type==='number'||['decimal','numeric'].includes(e.inputMode))&&!['password','tel','date','month','time'].includes(e.type);const zero=/^[-+]?0+(?:[.,]0+)?$/;const previous=new WeakMap();document.addEventListener('focusin',ev=>{const e=ev.target;if(!isNumeric(e))return;previous.set(e,e.value);if(zero.test(e.value.trim()))e.value='';else try{e.select();}catch(_){}},true);document.addEventListener('input',ev=>{const e=ev.target;if(!isNumeric(e))return;if(/^0+\d/.test(e.value))e.value=e.value.replace(/^0+(?=\d)/,'');},true);document.addEventListener('focusout',ev=>{const e=ev.target;if(!isNumeric(e))return;if(!e.value.trim()&&zero.test((previous.get(e)||'').trim()))e.value=previous.get(e);previous.delete(e);},true);}
+
+/* Compact home dashboard, read-only summaries from existing records. */
+try {
+ const root=document.getElementById('home-dashboard');
+ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
+ const txt=id=>document.getElementById(id)?.textContent?.trim()||'—';
+ const cash=c=>new Intl.NumberFormat('uk-UA',{style:'currency',currency:'UAH'}).format(c/100);
+ function refreshHomeDashboard(){
+  if(document.body.dataset.page!=='home')return;
+  if(activeMonth!==currentMonthKey())setMonth(currentMonthKey());
+  const month=currentMonthKey(), now=new Date(), date=month+'-'+pad(now.getDate());
+  const tasks=read('mii-oklad.tasks.v1',[]), requests=read('mii-oklad.requests.v1',[]);
+  const tx=ledger.transactions(), ops=tx.filter(t=>t.date?.startsWith(month));
+  const monthlyTasks=tasks.filter(t=>t.date?.startsWith(month)), pending=tasks.filter(t=>!t.done&&t.date<=date);
+  const completed=requests.filter(r=>r.status==='Виконано');
+  const debt=completed.reduce((n,r)=>n+Math.max(0,r.cents-tx.filter(t=>t.kind==='income'&&t.requestId===r.id).reduce((v,t)=>v+t.cents,0)),0);
+  const entries=[
+   ['budget','Бюджет','Доходи: '+txt('home-income'),'Витрати: '+txt('home-expense')],
+   ['accounts','Рахунки','Залишок: '+txt('home-balance')],
+   ['salary','Зарплата','Нараховано: '+txt('ledger-earned'),'Отримано: '+txt('ledger-paid'),'Залишилось: '+txt('ledger-due')],
+   ['work','Робота','Відпрацьовано: '+(document.querySelector('#work-totals tr:nth-child(5) td:nth-child(2)')?.textContent||'—')+' год'],
+   ['tasks','Завдання','За місяць: '+monthlyTasks.filter(t=>t.done).length+'/'+monthlyTasks.length,'Невиконані до сьогодні: '+pending.length],
+   ['requests','Заявки','У роботі: '+requests.filter(r=>r.status!=='Виконано').length,'Борг: '+cash(debt)],
+   ['savings','Накопичення','Усього: '+txt('saving-total')+' ₴'],
+   ['history','Історія','Операцій за місяць: '+ops.length],
+   ['calendar','Календар','Усі місяці']
+  ];
+  const signature=JSON.stringify(entries);if(root.dataset.signature===signature)return;root.dataset.signature=signature;
+  root.replaceChildren();
+  for(const [page,title,...lines] of entries){const b=document.createElement('button');b.type='button';b.className='home-tile';const h=document.createElement('strong');h.textContent=title+' ›';b.append(h);for(const line of lines){const p=document.createElement('span');p.textContent=line;b.append(p);}b.onclick=()=>document.querySelector('.bottom-nav [data-go="'+page+'"]').click();root.append(b);}
+ }
+ refreshHomeDashboard();document.addEventListener('click',()=>setTimeout(refreshHomeDashboard,0));window.addEventListener('unified-calendar',refreshHomeDashboard);setInterval(refreshHomeDashboard,1000);
+} catch(e){console.error('Home dashboard',e);}
