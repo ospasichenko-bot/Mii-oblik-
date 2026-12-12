@@ -321,3 +321,13 @@ body[data-page=calendar] #calendar-agenda .budget-fold>summary{list-style:none;c
 body[data-page=calendar] #calendar-agenda .budget-fold>summary::-webkit-details-marker{display:none}
 body[data-page=calendar] #calendar-agenda .budget-fold>summary{user-select:none}
 body[data-page=calendar] #calendar-agenda .budget-fold>summary:focus{outline:none}
+
+/* Minimal home month and navigable summaries */
+.home-heading,#home-dashboard{display:none}
+body[data-page=home] .home-heading{display:block;margin:0 0 8px}
+body[data-page=home] .calendar-top,body[data-page=home] #current-month,body[data-page=home] .calendar-key{display:none!important}
+body[data-page=home] .calendar-month{margin:6px 0}
+body[data-page=home] #home-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.home-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;min-width:0;padding:12px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--fg);overflow-wrap:anywhere}
+.home-tile strong{font-size:14px;color:var(--accent)}
+.home-tile span{font-size:12px;line-height:1.3}
