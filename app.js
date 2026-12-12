@@ -440,7 +440,7 @@ monthPicker.addEventListener('change', () => setMonth(monthPicker.value));
 byId('current-month').addEventListener('click', () => setMonth(currentMonthKey()));
 days.addEventListener('click', event => {
   const button = event.target.closest('button[data-day]');
-  if (button) selectAgenda(Number(button.dataset.day));
+  if (button) {if(document.body.dataset.page==='home')document.querySelector('.bottom-nav [data-go="calendar"]').click();selectAgenda(Number(button.dataset.day));}
 });
 byId('close-dialog').addEventListener('click', () => dialog.close());
 removeDay.addEventListener('click', () => saveDay(0));
@@ -660,8 +660,7 @@ try {
    ['tasks','Завдання','За місяць: '+monthlyTasks.filter(t=>t.done).length+'/'+monthlyTasks.length,'Невиконані до сьогодні: '+pending.length],
    ['requests','Заявки','У роботі: '+requests.filter(r=>r.status!=='Виконано').length,'Борг: '+cash(debt)],
    ['savings','Накопичення','Усього: '+txt('saving-total')+' ₴'],
-   ['history','Історія','Операцій за місяць: '+ops.length],
-   ['calendar','Календар','Усі місяці']
+   ['history','Історія','Операцій за місяць: '+ops.length]
   ];
   const signature=JSON.stringify(entries);if(root.dataset.signature===signature)return;root.dataset.signature=signature;
   root.replaceChildren();
@@ -669,3 +668,5 @@ try {
  }
  refreshHomeDashboard();document.addEventListener('click',()=>setTimeout(refreshHomeDashboard,0));window.addEventListener('unified-calendar',refreshHomeDashboard);setInterval(refreshHomeDashboard,1000);
 } catch(e){console.error('Home dashboard',e);}
+
+try{document.getElementById('month-title').addEventListener('click',()=>{if(document.body.dataset.page==='home')document.querySelector('.bottom-nav [data-go="calendar"]').click();});}catch(e){console.error(e);}
