@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#142234">
   <meta name="description" content="Калькулятор зарплати з календарем перепрацювань і роботи у вихідні.">
-  <title>Мій облік 2.0</title>
-  <link rel="stylesheet" href="style.css?v=200">
-  <script type="module" src="app.js?v=200"></script>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><script type="module" src="sync.js?v=200"></script></head>
+  <title>Мій облік 2.1</title>
+  <link rel="stylesheet" href="style.css?v=210">
+  <script type="module" src="app.js?v=210"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><script type="module" src="sync.js?v=210"></script></head>
 <body>
   <header class="top"><div class="wrap top-inner">
     <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="36" height="36"><rect x="10" y="6" width="21" height="28" rx="4" fill="none" stroke="white" stroke-width="2.5"/><path d="M14 15l3 3 5-6m-8 14 3 3 5-6m3-8h3m-3 11h3" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Мій облік</span></div>
@@ -102,9 +102,9 @@
         </label>
       </div>
 
-      <div class="home-stats" id="budget-actual"><div>Фактичні доходи<strong id="budget-actual-income">—</strong></div><div>Фактичні витрати<strong id="budget-actual-expense">—</strong></div><div>Різниця<strong id="budget-actual-net">—</strong></div></div><div class="ledger-actions"><button data-quick="ledger-income">+ Дохід</button><button data-quick="ledger-expense">− Разова витрата</button></div><div id="budget-actual-list"></div><div class="budget-grid">
-        <section class="budget-panel" aria-labelledby="budget-expenses-heading">
-          <h3 id="budget-expenses-heading">Щомісячні витрати</h3>
+      <div class="home-stats" id="budget-actual"><div>Фактичні доходи<strong id="budget-actual-income">—</strong></div><div>Фактичні витрати<strong id="budget-actual-expense">—</strong></div><div>Різниця<strong id="budget-actual-net">—</strong></div></div><div class="ledger-actions"><button data-quick="ledger-income">+ Дохід</button><button data-quick="ledger-expense">− Разова витрата</button></div><details class="budget-fold"><summary>Фактичні операції за місяць</summary><div id="budget-actual-list"></div></details><div class="budget-grid">
+        <details class="budget-panel budget-fold" aria-labelledby="budget-expenses-heading"><summary id="budget-expenses-heading">Постійні витрати</summary>
+          
           <p class="small">Список спільний для всіх місяців.</p>
           <ul id="budget-expenses" class="budget-list"></ul><div id="fixed-payments"></div>
           <div class="budget-panel-actions">
@@ -112,17 +112,17 @@
             <button id="add-budget-category" class="subtle" type="button" aria-haspopup="dialog">Додати категорію</button>
           </div>
           <p id="budget-category-status" class="small" role="status"></p>
-        </section>
+        </details>
         <section class="budget-panel" aria-labelledby="budget-income-heading">
           <h3 id="budget-income-heading">Надходження за місяць</h3>
-          <label class="label budget-salary" for="budget-salary">Фактична зарплата вручну</label>
+          <div hidden aria-hidden="true"><label class="label budget-salary" for="budget-salary">Фактична зарплата вручну</label>
           <div class="input-wrap">
             <input id="budget-salary" inputmode="decimal" placeholder="0,00" maxlength="16" aria-describedby="budget-salary-source budget-salary-hint">
             <span aria-hidden="true">₴</span>
           </div>
           <p id="budget-salary-source" class="small"></p>
           <p id="budget-salary-hint" class="small">Вкажіть суму на руки, якщо вона відрізняється від розрахунку.</p>
-          <ul id="budget-income" class="budget-list"></ul>
+          </div><ul id="budget-income" class="budget-list"></ul>
           <button id="add-budget-income" class="subtle" type="button">Додати надходження</button>
         </section>
       </div>
