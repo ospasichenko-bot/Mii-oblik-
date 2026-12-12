@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142234">
+  <meta name="description" content="Калькулятор зарплати з календарем перепрацювань і роботи у вихідні.">
+  <title>Мій облік 2.0</title>
+  <link rel="stylesheet" href="style.css?v=200">
+  <script type="module" src="app.js?v=200"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="res/mipmap-xxxhdpi-v4/ic_launcher.png"><script type="module" src="sync.js?v=200"></script></head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="36" height="36"><rect x="10" y="6" width="21" height="28" rx="4" fill="none" stroke="white" stroke-width="2.5"/><path d="M14 15l3 3 5-6m-8 14 3 3 5-6m3-8h3m-3 11h3" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Мій облік</span></div>
+
+  <button type="button" class="settings-gear" data-go="settings" aria-label="Налаштування">⚙</button></div></header>
+  <main class="wrap">
+<section id="home-screen" class="card nav-home"><h1>Мої фінанси</h1><p>Загальний залишок</p><strong id="home-balance" class="combined-amount">—</strong><p id="home-month"></p><div class="home-stats"><div>Доходи за місяць<strong id="home-income">—</strong></div><div>Витрати за місяць<strong id="home-expense">—</strong></div></div><section id="home-overdue" hidden><h3>Прострочені платежі</h3><div id="home-plans"></div></section><div id="home-accounts" class="accounts-table-wrap"></div><div class="ledger-actions"><button type="button" data-quick="ledger-income">+ Дохід</button><button type="button" data-quick="ledger-expense">− Витрата</button><button type="button" data-quick="ledger-transfer">⇄ Переказ</button></div><button type="button" data-go="budget">Бюджет</button></section>
+    <div class="intro">
+      <h1>Калькулятор зарплати</h1>
+      <p>Вкажіть місячні оклади, а в календарі відмітьте години й відрядження.</p>
+    </div>
+
+    <section class="settings card" aria-label="Параметри окладу">
+      <div class="salary-setting">
+        <label class="label" for="salary">Офіційний оклад</label>
+        <div class="input-wrap"><input id="salary" inputmode="decimal" placeholder="0,00" maxlength="16" aria-describedby="salary-hint"><span aria-hidden="true">₴</span></div>
+        <div class="small" id="salary-hint">За повний місяць за графіком</div>
+      </div>
+      <div class="salary-setting">
+        <label class="label" for="unofficial-salary">Неофіційний оклад</label>
+        <div class="input-wrap"><input id="unofficial-salary" inputmode="decimal" placeholder="0,00" maxlength="16" aria-describedby="unofficial-hint"><span aria-hidden="true">₴</span></div>
+        <div class="small" id="unofficial-hint">Додаткова сума за місяць</div>
+      </div>
+      <div class="metric">
+        <span class="label">Робоча норма</span>
+        <strong id="norm">—</strong>
+        <span class="small" id="workdays"></span>
+      </div>
+      <div class="metric">
+        <span class="label">Годинна ставка</span>
+        <strong id="rate">—</strong>
+        <span class="small">Офіційний оклад ÷ робоча норма</span>
+      </div>
+    </section>
+
+    <section id="work-time" class="card" data-screen="work"><h2>Облік відпрацьованого часу</h2><label class="work-month-label">Місяць <input id="work-month" type="month" min="1900-01" max="2199-12"></label><p id="work-period" class="small"></p><table class="accounts-table work-table"><thead><tr><th>Вид роботи</th><th>Год.</th><th>Сума</th></tr></thead><tbody id="work-totals"></tbody></table><p class="small" id="work-assumption"></p><p class="small">Будні — норма повного місяця за графіком; календар зберігає додаткові години. Відрядження враховано окремою доплатою.</p><button type="button" class="subtle" data-go="calendar">Відкрити календар</button></section>
+    <div class="dashboard">
+      <section class="calendar card" aria-labelledby="calendar-heading">
+        <div class="calendar-top">
+          <div>
+            <h2 id="calendar-heading">Календар</h2>
+            <p>Усі події за датами: робота, фінанси, завдання та заявки.</p>
+          </div>
+          <label class="month-label"><span class="sr-only">Обрати місяць</span><input type="month" id="month-picker" min="1900-01" max="2199-12"></label>
+        </div>
+        <div class="calendar-month"><h3 id="month-title"></h3><button type="button" id="current-month" class="subtle">Поточний місяць</button></div>
+        <div class="weekdays" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>НД</span></div>
+        <div class="days" id="days" aria-labelledby="month-title"></div>
+        <div class="legend"><span><i class="dot overtime"></i>Перепрацювання</span><span><i class="dot weekend"></i>Робота у вихідні</span><span><i class="dot trip"></i>Відрядження</span></div>
+        <div class="calendar-key"><span>🟢 Доходи</span><span>🔴 Витрати</span><span>🔵 Завдання</span><span>🟠 Заявки / платежі</span><span>🟣 Заощадження</span></div><section id="calendar-agenda"><h3 id="agenda-title">Оберіть дату</h3><p id="agenda-work"></p><section class="day-money"><h3>Операції за день</h3><div id="day-money-list"></div><div id="day-extra-list"></div><div class="ledger-actions"><button type="button" data-day-money="income">+ Дохід</button><button type="button" data-day-money="expense">− Витрата</button><button type="button" data-day-money="payout">Зарплата</button></div></section><button type="button" id="agenda-edit" class="subtle">Робочі години / відрядження</button></section>
+      </section>
+
+      <aside class="side" aria-label="Підсумок зарплати">
+        <section class="summary" aria-labelledby="summary-heading">
+          <p class="summary-month" id="summary-month"></p>
+          <h2 id="summary-heading">Офіційний оклад і доплати</h2>
+          <div class="total" id="total" aria-live="polite">—</div>
+          <p class="summary-note">Без урахування податків та утримань</p>
+          <dl class="breakdown">
+            <div><dt>Офіційний оклад</dt><dd id="base">—</dd></div>
+            <div><dt>Перепрацювання <span id="extra-hours"></span></dt><dd id="extra-pay">—</dd></div>
+            <div><dt>Робота у вихідні <span id="weekend-hours"></span></dt><dd id="weekend-pay">—</dd></div>
+            <div><dt>Доплати за відрядження</dt><dd id="trip-pay">—</dd></div>
+          </dl>
+        </section>
+        <section class="combined card" aria-labelledby="combined-heading">
+          <h2 id="combined-heading">Оклади разом</h2>
+          <div class="combined-amount" id="combined-base">—</div>
+          <dl class="breakdown">
+            <div><dt>Офіційний оклад</dt><dd id="combined-official">—</dd></div>
+            <div><dt>Неофіційний оклад</dt><dd id="combined-unofficial">—</dd></div>
+            <div class="combined-total"><dt>Разом з усіма доплатами</dt><dd id="combined-total" aria-live="polite">—</dd></div>
+          </dl>
+        </section>
+        <section class="rules card">
+          <h2>Як рахується доплата</h2>
+          <div class="rule"><span class="multiplier overtime">×2</span><div><strong>У будні</strong><p>Вкажіть лише години понад норму дня.</p></div></div>
+          <div class="rule"><span class="multiplier weekend">×2</span><div><strong>У вихідні за графіком</strong><p>Вкажіть усі відпрацьовані години.</p></div></div>
+        </section>
+      </aside>
+    </div>
+    <section id="budget" class="budget card" aria-labelledby="budget-heading">
+      <div class="budget-heading">
+        <div>
+          <h2 id="budget-heading">Бюджет</h2>
+          <p>Додайте постійні витрати й додаткові надходження за місяць. Зарплата підтягується з калькулятора.</p>
+        </div>
+        <label class="month-label">
+          <span class="sr-only">Місяць бюджету</span>
+          <input type="month" id="budget-month" min="1900-01" max="2199-12">
+        </label>
+      </div>
+
+      <div class="home-stats" id="budget-actual"><div>Фактичні доходи<strong id="budget-actual-income">—</strong></div><div>Фактичні витрати<strong id="budget-actual-expense">—</strong></div><div>Різниця<strong id="budget-actual-net">—</strong></div></div><div class="ledger-actions"><button data-quick="ledger-income">+ Дохід</button><button data-quick="ledger-expense">− Разова витрата</button></div><div id="budget-actual-list"></div><div class="budget-grid">
+        <section class="budget-panel" aria-labelledby="budget-expenses-heading">
+          <h3 id="budget-expenses-heading">Щомісячні витрати</h3>
+          <p class="small">Список спільний для всіх місяців.</p>
+          <ul id="budget-expenses" class="budget-list"></ul><div id="fixed-payments"></div>
+          <div class="budget-panel-actions">
+            <button id="add-budget-expense" class="subtle" type="button">Додати витрату</button>
+            <button id="add-budget-category" class="subtle" type="button" aria-haspopup="dialog">Додати категорію</button>
+          </div>
+          <p id="budget-category-status" class="small" role="status"></p>
+        </section>
+        <section class="budget-panel" aria-labelledby="budget-income-heading">
+          <h3 id="budget-income-heading">Надходження за місяць</h3>
+          <label class="label budget-salary" for="budget-salary">Фактична зарплата вручну</label>
+          <div class="input-wrap">
+            <input id="budget-salary" inputmode="decimal" placeholder="0,00" maxlength="16" aria-describedby="budget-salary-source budget-salary-hint">
+            <span aria-hidden="true">₴</span>
+          </div>
+          <p id="budget-salary-source" class="small"></p>
+          <p id="budget-salary-hint" class="small">Вкажіть суму на руки, якщо вона відрізняється від розрахунку.</p>
+          <ul id="budget-income" class="budget-list"></ul>
+          <button id="add-budget-income" class="subtle" type="button">Додати надходження</button>
+        </section>
+      </div>
+
+      <div class="budget-activation" id="budget-activation">
+        <p class="small" id="budget-activation-hint">Додайте хоча б одну витрату, щоб активувати картку.</p>
+        <button class="primary" id="activate-budget" type="button" aria-describedby="budget-activation-hint" disabled>Активувати картку</button>
+      </div>
+
+      <section id="budget-overview" class="budget-overview" aria-label="Підсумок бюджету" hidden>
+        <dl class="budget-totals">
+          <div><dt>Усього надходжень</dt><dd id="budget-total-income">—</dd></div>
+          <div><dt>Постійні витрати</dt><dd id="budget-total-expenses">—</dd></div>
+          <div><dt>Залишок після витрат</dt><dd id="budget-balance">—</dd></div>
+        </dl>
+      </section>
+      <p id="budget-storage-error" class="error" role="status" hidden>Телефон не зберіг зміни. Вони доступні до закриття застосунку.</p>
+    </section>
+    <section id="money-ledger" class="budget card" aria-label="Облік грошей"></section>
+    <footer>
+      <span id="storage-status">Записи й оклади зберігаються на цьому телефоні окремо для кожного місяця. </span>
+      <span id="offline-status">Застосунок працює офлайн.</span>
+    </footer>
+  <section id="task-screen" data-screen="tasks" class="card nav-home"><div class="task-heading"><h1>Завдання</h1><button id="task-add" type="button" aria-label="Нове завдання">+ Додати</button></div><input id="task-date" type="date"><p id="task-progress"></p><div id="task-list"></div></section><section data-screen="settings" class="card nav-home"><h1>Налаштування</h1><h3>Оформлення</h3><label class="settings-row" aria-label="Тема оформлення"><span>Тема оформлення</span><select id="app-theme" aria-label="Тема оформлення"><option value="system">Системна</option><option value="light">Світла</option><option value="dark">Темна</option><option value="ocean">Океан</option><option value="emerald">Смарагд</option></select></label><h3>Фінанси</h3><button type="button" data-go="adjustments">Коригування залишків рахунків</button><h3>Дані</h3><button type="button" data-go="backup">Резервне копіювання та відновлення</button><h3>Нагадування</h3><label class="settings-row"><span>До оплати, днів</span><select id="reminder-days"><option value="off">Вимкнено</option><option>0</option><option>1</option><option>3</option><option>5</option><option>7</option></select></label><p class="small">Нагадування при відкритій програмі.</p><h3>Про програму</h3><div id="settings-extra"></div><section id="cloud-settings"></section></section><section data-screen="adjustments" class="card nav-home"><button type="button" data-go="settings">← Налаштування</button><h1>Коригування залишків</h1><p>Введіть фактичні залишки. Різниця буде записана в історію окремо від доходів і витрат.</p><form id="adjust-form"><div id="adjust-fields"></div><button type="submit" class="primary">Зберегти залишки</button><p id="adjust-status" role="status"></p></form></section><section data-screen="backup" class="card nav-home"><button type="button" data-go="settings">← Налаштування</button><h1>Резервне копіювання та відновлення</h1><p>Скопіюйте резервний код у файл або документ на Google Диску. Для відновлення вставте його сюди.</p><button id="backup-export">Створити копію</button><textarea id="backup-text" rows="7" style="width:100%" aria-label="Резервний код"></textarea><button id="backup-select">Виділити код</button><button id="backup-restore">Відновити дані</button><p id="backup-status"></p></section><section data-screen="requests" class="card nav-home"><h1>Заявки</h1><button id="request-add" class="primary">+ Нова заявка</button><input id="request-search" placeholder="Пошук контрагента, обладнання"><div class="request-tabs"><button data-request-view="journal" class="active">Журнал</button><button data-request-view="clients">Контрагенти</button><button data-request-view="equipment">Обладнання</button></div><select id="request-client-filter" aria-label="Клієнт"></select><select id="request-payment-filter" aria-label="Оплата"><option value="">Усі оплати</option><option value="unpaid">Борг</option><option value="pending">Роботи не виконані</option><option value="paid">Оплачено</option></select><div class="request-dates"><label>Від<input type="date" id="request-from"></label><label>До<input type="date" id="request-to"></label></div><div id="request-list"></div></section><section data-screen="savings" class="card nav-home"><h1>Заощадження</h1><p>Гривневий еквівалент за останнім внесеним курсом</p><strong id="saving-total" class="combined-amount"></strong><button id="saving-add" class="primary">+ Операція</button><div id="saving-list"></div><h3>Історія накопичень</h3><div id="saving-history"></div></section></main><nav class="bottom-nav" aria-label="Навігація"><button data-go="home">⌂<span>Головна</span></button><button data-go="budget">▤<span>Бюджет</span></button><button data-go="calendar">▦<span>Календар</span></button><button data-go="work">▦<span>Робота</span></button><button data-go="salary">₴<span>Зарплата</span></button><button data-go="accounts">▣<span>Рахунки</span></button><button data-go="history">☷<span>Історія</span></button><button data-go="tasks">✓<span>Завдання</span></button><button data-go="requests">⚒<span>Заявки</span></button><button data-go="savings">◇<span>Накопич.</span></button></nav>
+
+  <dialog id="day-dialog" aria-labelledby="day-title">
+    <form id="day-form">
+      <div class="dialog-top"><span class="multiplier overtime" id="day-multiplier">×2</span><button class="icon-button" type="button" id="close-dialog" aria-label="Закрити">×</button></div>
+      <h2 id="day-title"></h2>
+      <div class="shift-fields">
+        <label for="day-type" class="label">Тип дня</label>
+        <select id="day-type" class="day-type">
+          <option value="regular">Звичайний день</option>
+          <option value="trip">Відрядження</option>
+        </select>
+        <div id="trip-fields" class="trip-fields" hidden>
+          <label for="trip-amount" class="label">Доплата за відрядження</label>
+          <div class="input-wrap"><input id="trip-amount" inputmode="decimal" placeholder="0,00" maxlength="16" aria-describedby="trip-hint"><span aria-hidden="true">₴</span></div>
+          <p id="trip-hint" class="small">Сума за цю дату. Можна залишити порожньою.</p>
+        </div>
+      </div>
+      <p id="day-hint" class="dialog-hint"></p>
+      <div id="regular-hours-wrap"><label for="regular-hours" class="label">Звичайні відпрацьовані години</label><div class="input-wrap"><input id="regular-hours" inputmode="decimal" value="8"><span>год</span></div></div><label for="day-hours" class="label">Додаткові години / години у вихідний</label>
+      <div class="input-wrap"><input id="day-hours" inputmode="decimal" placeholder="0" maxlength="6" aria-describedby="day-hint day-error"><span>год</span></div>
+      <p id="day-error" class="error" role="alert" hidden></p>
+      <div class="presets" id="presets" aria-label="Швидкий вибір годин"></div>
+      <div class="dialog-actions"><button type="button" id="remove-day" class="subtle">Видалити запис</button><button class="primary" type="submit">Зберегти</button></div>
+    </form>
+  </dialog>
+  <dialog id="budget-entry-dialog" aria-labelledby="budget-entry-title">
+    <form id="budget-entry-form">
+      <div class="dialog-top">
+        <h2 id="budget-entry-title"></h2>
+        <button id="close-budget-entry" type="button" class="icon-button" aria-label="Закрити">×</button>
+      </div>
+      <label class="label budget-field" for="budget-entry-name" id="budget-entry-name-label">Назва</label>
+      <div class="input-wrap"><input id="budget-entry-name" maxlength="80" required></div>
+      <div id="budget-entry-category-field" hidden>
+        <label for="budget-entry-category" class="label budget-field">Категорія</label>
+        <select id="budget-entry-category" class="day-type">
+        </select>
+      </div>
+      <label for="budget-entry-amount" class="label budget-field">Сума</label>
+      <div class="input-wrap"><input id="budget-entry-amount" inputmode="decimal" maxlength="16" required aria-describedby="budget-entry-error"><span aria-hidden="true">₴</span></div>
+      <div id="fixed-fields" hidden><label>День оплати (1–31)<input id="fixed-day" type="number" min="1" max="31"></label><label>Рахунок<select id="fixed-account"><option value="0">ПриватБанк</option><option value="1">Райффайзен</option><option value="2">Monobank</option><option value="3">Готівка</option></select></label></div><p class="error" id="budget-entry-error" role="alert" hidden></p>
+      <div class="dialog-actions budget-entry-actions">
+        <button class="subtle" id="delete-budget-entry" type="button" hidden>Видалити</button>
+        <button class="primary" type="submit">Зберегти</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="budget-category-dialog" aria-labelledby="budget-category-title">
+    <form id="budget-category-form">
+      <div class="dialog-top">
+        <h2 id="budget-category-title">Нова категорія витрат</h2>
+        <button id="close-budget-category" type="button" class="icon-button" aria-label="Закрити">×</button>
+      </div>
+      <label class="label budget-field" for="budget-category-name">Назва категорії</label>
+      <div class="input-wrap"><input id="budget-category-name" maxlength="48" required aria-describedby="budget-category-error" placeholder="Наприклад, транспорт"></div>
+      <p class="error" id="budget-category-error" role="alert" hidden></p>
+      <div class="dialog-actions budget-entry-actions">
+        <button class="primary" type="submit">Зберегти категорію</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
