@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#142234">
   <meta name="description" content="Калькулятор зарплати з календарем перепрацювань і роботи у вихідні.">
   <title>Мій облік 2.1</title>
-  <link rel="stylesheet" href="style.css?v=211">
-  <script type="module" src="app.js?v=212"></script>
+  <link rel="stylesheet" href="style.css?v=213">
+  <script type="module" src="app.js?v=213"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><script type="module" src="sync.js?v=210"></script></head>
 <body>
   <header class="top"><div class="wrap top-inner">
@@ -44,13 +44,13 @@
       </div>
     </section>
 
-    <section id="work-time" class="card" data-screen="work"><h2>Облік відпрацьованого часу</h2><label class="work-month-label">Місяць <input id="work-month" type="month" min="1900-01" max="2199-12"></label><p id="work-period" class="small"></p><table class="accounts-table work-table"><thead><tr><th>Вид роботи</th><th>Год.</th><th>Сума</th></tr></thead><tbody id="work-totals"></tbody></table><p class="small" id="work-assumption"></p><p class="small">Будні — норма повного місяця за графіком; календар зберігає додаткові години. Відрядження враховано окремою доплатою.</p><button type="button" class="subtle" data-go="calendar">Відкрити календар</button></section>
+    <section id="work-time" class="card" data-screen="work"><h2>Облік відпрацьованого часу</h2><label class="work-month-label">Місяць <input id="work-month" type="month" min="1900-01" max="2199-12"></label><p id="work-period" class="small"></p><table class="accounts-table work-table"><thead><tr><th>Вид роботи</th><th>Год.</th><th>Сума</th></tr></thead><tbody id="work-totals"></tbody></table><p class="small" id="work-assumption"></p><p class="small">Будні — норма повного місяця за графіком; календар зберігає додаткові години. Відрядження враховано окремою доплатою.</p><button type="button" class="subtle" data-go="work-calendar">Відкрити календар робочих годин</button></section>
     <div class="dashboard">
       <section class="calendar card" aria-labelledby="calendar-heading">
         <div class="calendar-top">
           <div>
             <h2 id="calendar-heading">Календар</h2>
-            <p>Усі події за датами: робота, фінанси, завдання та заявки.</p>
+            <p>Усі події за датами: фінанси, завдання та заявки.</p>
           </div>
           <label class="month-label"><span class="sr-only">Обрати місяць</span><input type="month" id="month-picker" min="1900-01" max="2199-12"></label>
         </div>
