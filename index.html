@@ -7,7 +7,7 @@
   <meta name="description" content="Калькулятор зарплати з календарем перепрацювань і роботи у вихідні.">
   <title>Мій облік 2.1</title>
   <link rel="stylesheet" href="style.css?v=211">
-  <script type="module" src="app.js?v=210"></script>
+  <script type="module" src="app.js?v=212"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><script type="module" src="sync.js?v=210"></script></head>
 <body>
   <header class="top"><div class="wrap top-inner">
@@ -58,7 +58,7 @@
         <div class="weekdays" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>НД</span></div>
         <div class="days" id="days" aria-labelledby="month-title"></div>
         <div class="legend"><span><i class="dot overtime"></i>Перепрацювання</span><span><i class="dot weekend"></i>Робота у вихідні</span><span><i class="dot trip"></i>Відрядження</span></div>
-        <div class="calendar-key"><span>🟢 Доходи</span><span>🔴 Витрати</span><span>🔵 Завдання</span><span>🟠 Заявки / платежі</span><span>🟣 Заощадження</span></div><section id="calendar-agenda"><h3 id="agenda-title">Оберіть дату</h3><p id="agenda-work"></p><section class="day-money"><h3>Операції за день</h3><div id="day-money-list"></div><div id="day-extra-list"></div><div class="ledger-actions"><button type="button" data-day-money="income">+ Дохід</button><button type="button" data-day-money="expense">− Витрата</button><button type="button" data-day-money="payout">Зарплата</button></div></section><button type="button" id="agenda-edit" class="subtle">Робочі години / відрядження</button></section>
+        <div class="calendar-key"><span>🟢 Доходи</span><span>🔴 Витрати</span><span>🔵 Завдання</span><span>🟠 Заявки / платежі</span><span>🟣 Заощадження</span></div><section id="calendar-agenda"><h3 id="agenda-title">Оберіть дату</h3><p id="agenda-work"></p><section class="day-money"><details class="budget-fold"><summary>Події та фінансові операції за день</summary><div id="day-money-list"></div><div class="ledger-actions"><button type="button" data-day-money="income">+ Дохід</button><button type="button" data-day-money="expense">− Витрата</button><button type="button" data-day-money="payout">Зарплата</button></div></details><details class="budget-fold"><summary>Завдання</summary><div id="day-task-list"></div></details><details class="budget-fold"><summary>Заявки</summary><div id="day-extra-list"></div></details></section><button type="button" id="agenda-edit" class="subtle">Робочі години / відрядження</button></section>
       </section>
 
       <aside class="side" aria-label="Підсумок зарплати">
