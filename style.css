@@ -313,3 +313,11 @@ body[data-page=home] [data-screen=calendar]{display:block!important}.budget-fold
 
 /* Home displays calendar only; financial records remain in dedicated tabs. */
 body[data-page=home] #home-screen{display:none!important}
+
+/* Separate work calendar from general calendar; retain existing payroll editing. */
+body[data-page=work-calendar] [data-screen=calendar]{display:block!important}
+body:not([data-page=work-calendar]) .calendar .legend,body:not([data-page=work-calendar]) .calendar #agenda-work,body:not([data-page=work-calendar]) .calendar #agenda-edit,body:not([data-page=work-calendar]) .calendar .day-hours,body:not([data-page=work-calendar]) .calendar .day-trip{display:none!important}
+body[data-page=calendar] #calendar-agenda .budget-fold>summary{list-style:none;cursor:default;pointer-events:none}
+body[data-page=calendar] #calendar-agenda .budget-fold>summary::-webkit-details-marker{display:none}
+body[data-page=calendar] #calendar-agenda .budget-fold>summary{user-select:none}
+body[data-page=calendar] #calendar-agenda .budget-fold>summary:focus{outline:none}
