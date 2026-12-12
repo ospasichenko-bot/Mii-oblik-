@@ -310,3 +310,6 @@ body[data-page]>.bottom-nav{position:static;flex:0 0 auto;grid-template-columns:
 
 /* 2.1 home agenda and compact budget */
 body[data-page=home] [data-screen=calendar]{display:block!important}.budget-fold>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--fg)}.budget-fold:not([open]){padding-bottom:10px}#budget [hidden]{display:none!important}.budget-fold #budget-actual-list{margin-bottom:8px}.task-item>small{display:block;margin:4px 0;color:var(--muted)}
+
+/* Home displays calendar only; financial records remain in dedicated tabs. */
+body[data-page=home] #home-screen{display:none!important}
