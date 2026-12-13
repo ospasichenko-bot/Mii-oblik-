@@ -1,4 +1,4 @@
-export async function parseDokPdf(file){
+async function parseTextPdf(file){
  if(file.size>15*1024*1024)throw Error('PDF перевищує 15 МБ');
  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
@@ -35,4 +35,40 @@ export async function parseDokPdf(file){
  const expected=Number(total[1].replace(/ /g,''));
  if(Math.abs(rows.reduce((s,r)=>s+r.amount,0)-expected)>.01||rows.some(r=>!r.work||!r.quantity||!Number.isFinite(r.amount)))throw Error('Сума позицій не збігається з чеком. Імпорт зупинено.');
  return {order:order[1],date:order[4]+'-'+order[3]+'-'+order[2],total:expected,rows};
+}
+
+export async function parseDokPdf(file){
+ try{return await parseTextPdf(file)}catch(e){if(!/Не розпізнано формат/.test(e.message))throw e}
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+ const {createWorker}=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js');
+ const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+ let worker;
+ try{
+ worker=await createWorker('ukr+eng');
+ let all='',rows=[];
+ for(let n=1;n<=doc.numPages;n++){
+ const p=await doc.getPage(n),v=p.getViewport({scale:3}),canvas=document.createElement('canvas');canvas.width=v.width;canvas.height=v.height;
+ await p.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
+ const {data}=await worker.recognize(canvas);all+='\n'+data.text;
+ const words=data.words||[],groups=[];
+ for(const w of words.sort((a,b)=>((a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1)))){
+ const y=(w.bbox.y0+w.bbox.y1)/2;let g=groups.find(g=>Math.abs(g.y-y)<canvas.height*.006);if(!g){g={y,words:[]};groups.push(g)}g.words.push(w);
+ }
+ const num=s=>Number(s.replace(/[^\d,.]/g,'').replace(/,(?=\d{3}\b)/g,'').replace(',','.'));
+ let pending=null;
+ for(const g of groups){
+ const cell=(a,b)=>g.words.filter(w=>{const x=(w.bbox.x0+w.bbox.x1)/2/canvas.width;return x>=a&&x<b}).sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' ');
+ const brand=cell(.115,.19),code=cell(.19,.285),work=cell(.285,.73),qty=cell(.79,.84),price=cell(.84,.915),sum=cell(.915,1);
+ const q=num(qty),u=num(price),a=num(sum);
+ if(brand&&code&&work&&/^\d+$/.test(qty.trim())&&q>0&&u>0&&a>0&&Math.abs(q*u-a)<.02){pending={brand,code,work,quantity:q,unitPrice:u,amount:a};rows.push(pending)}
+ else if(pending&&work&&!brand&&!code&&!qty&&!price&&!sum)pending.work+=' '+work;
+ }
+ }
+ const date=all.match(/(\d{2})\.(\d{2})\.(\d{4})/),order=all.match(/\b\d{7}\b/);
+ const total=all.match(/Всього\s*[:|]?\s*([\d ,.]+[.,]\d{2})/i);
+ const expected=total?Number(total[1].replace(/\s/g,'').replace(/,(?=\d{3}\b)/g,'').replace(',','.')):NaN;
+ if(!date||!order||!rows.length||!Number.isFinite(expected)||Math.abs(rows.reduce((s,r)=>s+r.amount,0)-expected)>.01)throw Error('Скан розпізнано не повністю. Сума позицій не підтверджена; нічого не збережено.');
+ return {order:order[0],date:date[3]+'-'+date[2]+'-'+date[1],total:expected,rows};
+ }finally{if(worker)await worker.terminate();await doc.destroy()}
 }
