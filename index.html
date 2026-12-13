@@ -338,9 +338,9 @@ function receiveDokShare(){const q=new URLSearchParams(location.search);if(!q.ha
 const pdfBox=$('dok-pdf-preview'),pdfMsg=$('dok-pdf-status');
 async function importDokPdf(file){
  if(!file)return;
- pdfBox.replaceChildren();pdfMsg.textContent='Розпізнавання PDF…';
+ pdfBox.replaceChildren();pdfMsg.textContent='Розпізнавання PDF або скану…';
  try{
- const {parseDokPdf}=await import('./dok-pdf.mjs?v=1');
+ const {parseDokPdf}=await import('./dok-pdf.mjs?v=2');
  const d=await parseDokPdf(file);
  pdfMsg.textContent='DOK.ua №'+d.order+' · '+d.date+' · '+money(d.total);
  const selected=[];
