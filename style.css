@@ -335,3 +335,11 @@ body[data-page=home] #home-dashboard{display:grid;grid-template-columns:repeat(2
 /* Home calendar is a shortcut; daily agenda is shown only in calendar tab. */
 body[data-page=home] #calendar-agenda{display:none!important}
 body[data-page=home] .calendar-month #month-title{cursor:pointer}
+
+/* High-contrast native menus and planning summary */
+html select,html dialog select,html select.day-type{color:var(--fg)!important;background-color:var(--field)!important;border-color:var(--line)!important}
+html select option,html select optgroup{color:#172033!important;background-color:#fff!important}
+html select option:checked{color:#fff!important;background-color:#1d4ed8!important}
+html select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+html[data-theme=light] select{color-scheme:light}html[data-theme=dark] select,html[data-theme=ocean] select,html[data-theme=emerald] select{color-scheme:dark}
+.planning-line{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:9px 0;font-size:14px}.planning-line strong{white-space:nowrap}.planning-record{padding:8px;border-bottom:1px solid var(--line)}.planning-record strong{display:block;margin-bottom:5px}.planning-record button{margin:3px}#planning-list>button{display:block;width:100%;text-align:left;margin:5px 0}#planning-panel{margin:12px 0}
