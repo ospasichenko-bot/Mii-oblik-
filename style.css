@@ -361,3 +361,16 @@ html[data-theme=light] select{color-scheme:light}html[data-theme=dark] select,ht
 #car-menu button{border-radius:16px;min-height:105px;box-shadow:0 2px 6px #0000000b;white-space:nowrap;font-size:clamp(12px,3.5vw,15px)}#car-menu .group-pic{font-size:28px}#car-cost-lines{padding:12px}#car-costs{scroll-margin-top:12px}
 #budget-actual>div,.ledger-payroll>div,#planning-summary .planning-line{border-radius:12px}
 @media(min-width:600px){.insight-kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.insight-track{height:140px}}
+
+/* 2.16: independent task typography, full-tank checkbox and vehicle analytics */
+#task-screen .task-item{margin:var(--task-space,3px) 0!important;padding:0!important}
+#task-screen .task-group,#task-screen .task-sub{min-height:36px!important;gap:5px!important}
+#task-screen .task-group label,#task-screen .task-title{font-size:var(--task-font,20px)!important;line-height:var(--task-line,1.15)!important}
+#task-screen .task-sub label{font-size:calc(var(--task-font,20px) - 2px)!important;line-height:var(--task-line,1.15)!important}
+#task-screen .task-grip{height:36px!important;flex-basis:28px!important;width:28px!important}
+.task-setting{display:grid!important;grid-template-columns:1fr auto;gap:6px;padding:8px 0}.task-setting input{grid-column:1/-1;width:100%;accent-color:var(--accent)}.task-setting output{font-weight:700;color:var(--accent)}
+.task-settings-preview{font-size:var(--task-font,20px);line-height:var(--task-line,1.15);border:1px solid var(--line);padding:10px;border-radius:10px;margin:6px 0;background:var(--field);color:var(--fg)}
+#car-dialog #fuel-form .fuel-full-label{display:flex;align-items:center;gap:9px;font-weight:700}#car-dialog #fuel-form .fuel-full-label input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.vehicle-telemetry{margin:14px 0;padding-top:14px;border-top:1px solid var(--line)}
+
+.task-settings-preview>div+div{margin-top:var(--task-space,3px)}
