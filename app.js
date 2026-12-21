@@ -1,3 +1,4 @@
+import {leaveNames,shiftHours,dateRange} from './timesheet.mjs?v=250';
 import {mountFinance} from './insights.mjs?v=248';
 import { calculate, isWeekend, monthDays, parseQuantity, workConfig } from './payroll.mjs?v=18';
 import { createBudget } from './budget.mjs?v=18';
@@ -184,12 +185,20 @@ try {
   storageAvailable = false;
 }
 
-function getRecord() {
-  if(!saved[activeMonth]) {const previous=Object.keys(saved).filter(k=>k<activeMonth).sort().pop();const source=previous?saved[previous]:{};saved[activeMonth]={salary:source.salary??'',unofficialSalary:source.unofficialSalary??'',entries:{},trips:{}};storeRecord();}
-  const record = saved[activeMonth];
+function getRecord(key=activeMonth, persist=true) {
+  if(!saved[key]) {
+    const previous=Object.keys(saved).filter(k=>k<key).sort().pop();
+    const source=previous?saved[previous]:{};
+    saved[key]={salary:source.salary??'',unofficialSalary:source.unofficialSalary??'',entries:{},trips:{}};
+    if(persist)storeRecord();
+  }
+  const record=saved[key];
   record.unofficialSalary ??= '';
+  record.entries ??= {};
   record.trips ??= {};
   record.regularHours ??= {};
+  record.shifts ??= {};
+  record.leave ??= {};
   return record;
 }
 
@@ -275,6 +284,12 @@ function updateDayButton(button, year, month, day, hours, trip) {
   button.querySelector('.day-trip').textContent = isTrip ? 'Відр.' : '';
   const description = weekend ? 'робота у вихідний' : 'перепрацювання';
   const details = [dateName.format(new Date(year, month, day))];
+  const absence=getRecord().leave[day];
+  if(absence&&leaveNames[absence.type]){
+    button.dataset.leave=absence.type;
+    button.querySelector('.day-leave').title=leaveNames[absence.type];
+    details.push(leaveNames[absence.type]);
+  }else delete button.dataset.leave;
   if (hours) details.push(description + ', ' + number.format(hours) + ' год');
   if (isTrip) details.push('відрядження' + (trip > 0 ? ', доплата ' + money.format(trip) : ''));
   if (!hours && !isTrip) details.push('додати запис');
@@ -316,7 +331,8 @@ function renderCalendar() {
     hourLabel.className = 'day-hours';
     const tripLabel = document.createElement('span');
     tripLabel.className = 'day-trip';
-    button.append(numeral, hourLabel, tripLabel);
+    const leaveLabel=document.createElement('span');leaveLabel.className='day-leave';leaveLabel.setAttribute('aria-hidden','true');
+    button.append(numeral, hourLabel, tripLabel,leaveLabel);
     updateDayButton(button, year, month, day, entries[day] ?? 0, trips[day]);
     fragment.append(button);
   }
@@ -359,7 +375,7 @@ function selectAgenda(day) {
   const [year,month]=period();
   byId('agenda-title').textContent=dateName.format(new Date(year,month,day));
   const {entries,trips}=getRecord();
-  byId('agenda-work').textContent=[getRecord().regularHours[day]!==undefined?`Звичайні години: ${getRecord().regularHours[day]}`:'',entries[day]?`${isWeekend(year,month,day)?'Робота у вихідний':'Перепрацювання'}: ${entries[day]} год`:'',trips[day]!==undefined?'Відрядження':''].filter(Boolean).join(' · ');
+  byId('agenda-work').textContent=[leaveNames[getRecord().leave[day]?.type]||'',getRecord().regularHours[day]!==undefined?`Звичайні години: ${getRecord().regularHours[day]}`:'',entries[day]?`${isWeekend(year,month,day)?'Робота у вихідний':'Перепрацювання'}: ${entries[day]} год`:'',trips[day]!==undefined?'Відрядження':''].filter(Boolean).join(' · ');
   days.querySelectorAll('button[data-day]').forEach(b=>b.classList.toggle('agenda-selected',Number(b.dataset.day)===day));
   ledger?.showDate(activeMonth+'-'+pad(day));
 }
@@ -381,11 +397,20 @@ function openDay(day) {
     ? 'Вкажіть усі години, відпрацьовані у вихідний.'
     : 'Вкажіть звичайні години та окремо перепрацювання понад '+workConfig().hours+' годин.';
   dayHours.value = previous ? number.format(previous) : '';
-  dayType.value = previousTrip === undefined ? 'regular' : 'trip';
+  const record=getRecord(), absence=record.leave[day], shift=record.shifts[day];
+  dayType.value=absence?.type||(previousTrip===undefined?'regular':'trip');
+  byId('shift-start').value=shift?.start||'';
+  byId('shift-end').value=shift?.end||'';
+  byId('leave-end').value='';
+  byId('leave-end').min=activeMonth+'-'+pad(day);
+  byId('leave-end').max='2199-12-31';
+  byId('leave-end-wrap').hidden=Boolean(absence);
+  byId('leave-pay').value=absence?.pay??'';
+  updateShiftEditor();
   tripFields.hidden = dayType.value !== 'trip';
   tripAmount.value = previousTrip > 0 ? number.format(previousTrip) : '';
   updateMoneyError(tripAmount, tripHint, tripDefaultHint, false);
-  removeDay.hidden = !previous && previousTrip === undefined && getRecord().regularHours[day]===undefined;
+  removeDay.hidden = !previous && previousTrip === undefined && record.regularHours[day]===undefined&&!absence&&!shift;
   updateDayError(false);
   const presets = (weekend ? [4, 8, 12] : [1, 2, 4]).map(hours => {
     const button = document.createElement('button');
@@ -404,8 +429,10 @@ function openDay(day) {
   dayType.focus({preventScroll: true});
 }
 
-function saveDay(hours, trip, regularHours) {
+function saveDay(hours, trip, regularHours, shift) {
   const record=getRecord();
+  delete record.leave[selectedDay];
+  if(shift)record.shifts[selectedDay]=shift;else delete record.shifts[selectedDay];
   if(regularHours===undefined)delete record.regularHours[selectedDay];else record.regularHours[selectedDay]=regularHours;
   const {entries, trips} = getRecord();
   if (hours > 0) {
@@ -453,16 +480,100 @@ days.addEventListener('click', event => {
   const button = event.target.closest('button[data-day]');
   if (button) {if(document.body.dataset.page==='home')document.querySelector('.bottom-nav [data-go="calendar"]').click();selectAgenda(Number(button.dataset.day));}
 });
+const tsDialog=byId('timesheet-dialog');
+let returnToTimesheet=false;
+function renderTimesheet(){
+  const [y,m]=period(), r=getRecord(), rows=byId('timesheet-rows');
+  byId('timesheet-period').textContent=byId('work-period').textContent;
+  rows.replaceChildren();
+  let regular=0,extra=0,weekendHours=0,daysOff={unpaid:0,vacation:0,sick:0}, leavePay={vacation:0,sick:0};
+  const cell=(tr,value,tag='td')=>{const e=document.createElement(tag);e.textContent=value;tr.append(e);return e;};
+  const show=value=>value===undefined?'—':number.format(value);
+  for(let day=1;day<=monthDays(y,m);day++){
+    const tr=rows.insertRow(), shift=r.shifts[day], absence=r.leave[day], weekend=isWeekend(y,m,day);
+    const button=document.createElement('button');
+    button.type='button';button.className='subtle';button.textContent=pad(day)+'.'+pad(m+1);
+    button.setAttribute('aria-label','Редагувати '+dateName.format(new Date(y,m,day)));
+    button.onclick=()=>{tsDialog.close();returnToTimesheet=true;openDay(day);};
+    cell(tr,'','th').append(button);
+    const reg=absence?undefined:r.regularHours[day], ext=absence?undefined:(r.entries[day]??(reg===undefined?undefined:0));
+    regular+=Number(reg||0);if(weekend)weekendHours+=Number(ext||0);else extra+=Number(ext||0);
+    cell(tr,shift?.start||'—');cell(tr,shift?.end||'—');cell(tr,shift?'1 год':'—');
+    cell(tr,show(reg));cell(tr,show(weekend?undefined:ext));
+    if(absence&&leaveNames[absence.type]){
+      tr.dataset.leave=absence.type;
+      daysOff[absence.type]++;
+      if(absence.pay!==null&&absence.pay!==undefined)leavePay[absence.type]+=Number(absence.pay);
+      cell(tr,leaveNames[absence.type]+(absence.pay!=null?' · '+money.format(absence.pay):''));
+    }else cell(tr,weekend?(ext?'Вихідний · '+show(ext)+' год':'Вихідний'):(r.trips[day]!==undefined?'Відрядження':'—'));
+  }
+  const total=byId('timesheet-total');total.replaceChildren();const tr=total.insertRow();
+  cell(tr,'Разом','th').colSpan=4;cell(tr,show(regular));cell(tr,show(extra));cell(tr,'У вихідні: '+show(weekendHours)+' год');
+  byId('timesheet-leave').textContent=Object.entries(leaveNames).filter(([key])=>daysOff[key]).map(([key,label])=>label+': '+daysOff[key]+' дн.'+(leavePay[key]?' · '+money.format(leavePay[key]):'')).join(' • ');
+}
+byId('work-timesheet').onclick=()=>{renderTimesheet();tsDialog.showModal();};
+byId('timesheet-close').onclick=()=>tsDialog.close();
+dialog.addEventListener('close',()=>{if(returnToTimesheet){returnToTimesheet=false;renderTimesheet();tsDialog.showModal();}});
+function shiftError(message=''){
+  const el=byId('shift-error');el.textContent=message;el.hidden=!message;
+}
+function updateShiftEditor(){
+  const leave=Boolean(leaveNames[dayType.value]), start=byId('shift-start').value,end=byId('shift-end').value;
+  byId('leave-fields').hidden=!leave;
+  byId('leave-pay-wrap').hidden=dayType.value==='unpaid';
+  byId('shift-fields').hidden=leave;
+  byId('manual-work-fields').hidden=leave||Boolean(start||end);
+  const weekend=isWeekend(...period(),selectedDay), computed=shiftHours(start,end,weekend);
+  byId('shift-result').textContent=computed?(weekend?number.format(computed.extra)+' год у вихідний':number.format(computed.regular)+' звичайних год · '+number.format(computed.extra)+' понаднормових год'):'';
+  shiftError();
+}
+function saveAbsence(){
+  const from=activeMonth+'-'+pad(selectedDay),end=byId('leave-end-wrap').hidden?from:(byId('leave-end').value||from);
+  const dates=dateRange(from,end);
+  if(!dates.length||end>'2199-12-31')return shiftError('Перевір кінцеву дату (період не довший за рік).');
+  const raw=dayType.value==='unpaid'?'':byId('leave-pay').value.trim();
+  const pay=raw?parseQuantity(raw):null;
+  if(raw&&(!Number.isFinite(pay)||pay>maxAmount))return shiftError('Вкажи коректну суму або залиш поле порожнім.');
+  for(const key of dates){
+    const r=saved[key.slice(0,7)], d=Number(key.slice(8));
+    if(!r)continue;
+    const selected=key===from;
+    if(r.trips?.[d]!==undefined||r.entries?.[d]>0||r.shifts?.[d]||(!selected&&(r.leave?.[d]||r.regularHours?.[d]!==undefined))||(!r.leave?.[d]&&r.regularHours?.[d]>0)){
+      return shiftError('На '+key+' вже є запис. Перевір його окремо, щоб не перезаписати.');
+    }
+  }
+  for(const [i,key] of dates.entries()){
+    const r=getRecord(key.slice(0,7),false),d=Number(key.slice(8)),[y,m]=key.split('-').map(Number);
+    r.leave[d]={type:dayType.value,pay:i===0?pay:null};
+    if(!isWeekend(y,m-1,d))r.regularHours[d]=0;
+  }
+  const day=selectedDay;
+  storeRecord();renderCalendar();selectAgenda(day);renderSummary();dialog.close();
+}
+for(const id of ['shift-start','shift-end'])byId(id).addEventListener('input',updateShiftEditor);
 byId('close-dialog').addEventListener('click', () => dialog.close());
 removeDay.addEventListener('click', () => saveDay(0));
 dayHours.addEventListener('input', () => updateDayError(false));
 dayType.addEventListener('change', () => {
   tripFields.hidden = dayType.value !== 'trip';
   updateMoneyError(tripAmount, tripHint, tripDefaultHint, false);
+  updateShiftEditor();
 });
 tripAmount.addEventListener('input', () => updateMoneyError(tripAmount, tripHint, tripDefaultHint, false));
 byId('day-form').addEventListener('submit', event => {
   event.preventDefault();
+  if(leaveNames[dayType.value]){saveAbsence();return;}
+  const start=byId('shift-start').value,end=byId('shift-end').value;
+  if(start||end){
+    const computed=shiftHours(start,end,isWeekend(...period(),selectedDay));
+    if(!computed)return shiftError('Вкажи початок і кінець в один день. Зміна має тривати довше за годину обіду.');
+    let trip;
+    if(dayType.value==='trip'){
+      const raw=tripAmount.value.trim();trip=raw?parseQuantity(raw):0;
+      if(!Number.isFinite(trip)||trip>maxAmount)return shiftError('Вкажи коректну доплату за відрядження.');
+    }
+    saveDay(computed.extra,trip,computed.regular,{start,end});return;
+  }
   const raw = dayHours.value.trim();
   const amount = raw ? parseQuantity(raw) : 0;
   if (!Number.isFinite(amount) || amount > 24) {
@@ -680,7 +791,7 @@ const expt=section('Експорт CSV');const ta=mk('textarea');ta.rows=5;const
 const rem=section('Нагадування про завдання');const select=mk('select');for(const [v,n] of [['off','Вимкнено'],['0','У день завдання'],['1','За день'],['3','За 3 дні']])select.append(new Option(n,v));select.value=prefs.taskReminder;select.onchange=()=>{prefs.taskReminder=select.value;savePrefs();};rem.append(select,mk('p','Діє при відкритій програмі.'));function taskReminder(){if(document.hidden||prefs.taskReminder==='off')return;const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());d.setDate(d.getDate()+Number(prefs.taskReminder));const end=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());const ts=JSON.parse(localStorage.getItem('mii-oklad.tasks.v1')||'[]').filter(t=>!t.done&&!t.reminderAt&&t.date>=today&&t.date<=end);if(ts.length&&sessionStorage.getItem('task-reminded')!==today){sessionStorage.setItem('task-reminded',today);alert('Нагадування про завдання:\n'+ts.map(t=>t.date+' · '+t.title).join('\n'));}}setTimeout(taskReminder,1200);setInterval(taskReminder,60000);
 const security=section('Захист програми');security.append(mk('p','PIN блокує інтерфейс, але не шифрує дані чи резервні копії. Біометрія недоступна.'));const pinKey='mii-oblik.pin';async function digest(v){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');}if(crypto?.subtle){const old=field(security,'Поточний PIN (якщо встановлено)','password',''),np=field(security,'Новий PIN (4–8 цифр; порожній — вимкнути)','password','');button(security,'Змінити PIN',async()=>{const stored=localStorage.getItem(pinKey);if(stored&&await digest(old.value)!==stored)return alert('Неправильний PIN.');if(np.value&&!/^\d{4,8}$/.test(np.value))return alert('Введіть 4–8 цифр.');if(np.value)localStorage.setItem(pinKey,await digest(np.value));else localStorage.removeItem(pinKey);old.value=np.value='';alert('Збережено.');});if(localStorage.getItem(pinKey)){const lock=mk('div');lock.id='pin-lock';lock.append(mk('h2','Мій облік'));const e=field(lock,'PIN-код','password','');e.inputMode='numeric';const unlock=async()=>{if(await digest(e.value)===localStorage.getItem(pinKey)){lock.remove();document.querySelectorAll('body > header,body > main,body > nav').forEach(x=>x.inert=false);}else{e.value='';alert('Неправильний PIN.');}};button(lock,'Розблокувати',unlock);e.onkeydown=ev=>{if(ev.key==='Enter')unlock();};document.querySelectorAll('body > header,body > main,body > nav').forEach(x=>x.inert=true);document.body.append(lock);}}else security.append(mk('p','PIN недоступний у цьому WebView.'));
 const last=mk('p',prefs.lastBackup?'Остання копія: '+new Date(prefs.lastBackup).toLocaleString('uk-UA'):'Резервну копію ще не створено.');root.append(last);$('backup-export').addEventListener('click',()=>{last.textContent='Остання копія: '+new Date(prefs.lastBackup).toLocaleString('uk-UA');});
-const about=section('Версія програми · 2.16.1 (веб)');about.append(mk('h3','Історія оновлень'));for(const [v,items] of [['2.16.1 · 20.12.2026',['Виправлено прозорість вікон автомобіля у світлій темі.']],['2.16 · 20.12.2026',['Витрата пального від повного бака, статистика кілометражу, автоматичне заповнення калькулятора, сортування завдань і підзавдань, регулювання шрифту та інтервалів.']],['2.15 · 17.12.2026',['Графічні картки, статистика фінансів, авто та виплат за періодами; калькулятор пального і графік ресурсу ТО.']],['2.14 · 14.12.2026',['Планування бюджету, очікувана дата отримання замовлень, справи в календарі, контрастні списки вибору.']],['2.13 · 13.12.2026',['Створення завдань і заявок з календаря: кнопки під календарем та тривале натискання на дату.']],['2.12 · 13.12.2026',['Планове ТО переміщено вище витрат на авто на головному екрані.']],['2.9 · 13.12.2026',['Видимий список запчастин, ручне введення, вибір СТО з телефонної книги та номер телефону.']],['2.8 · 13.12.2026',['Вибір майстра / СТО з історії та придбаних запчастин у ремонті без повторного списання.']],['2.7 · 13.12.2026',['Автоматичний план ТО за регламентом та історією ремонтів, нагадування про заміни і перевірки.']],['2.6 · 13.12.2026',['Експериментальний імпорт PDF DOK.ua, приймання через меню Поділитися, перевірка суми і збереження неоплачених позицій.']],['2.5 · 13.12.2026',['Картка автомобіля з VIN, моделлю, роком, двигуном і потужністю; локальне збереження.']],['2.4 · 13.12.2026',['Прибрано поле доставки для нових покупок запчастин. Історичні витрати збережено.']],['2.3 · 13.12.2026',['Повна історія ремонтів і ТО, включно із запчастинами та діагностикою.']],['2.2 · 13.12.2026',['Імпорт посилань і скопійованого тексту DOK.ua, системне меню Поділитися, доставка та підтвердження списання.']],['2.1 · 13.12.2026',['Виправлено запуск головного меню та календаря, відновлено застосування теми.']],['2.0 · 13.12.2026',['Регламент ТО за вузлами автомобіля, редагування інтервалів, прострочені та найближчі ТО, графічна навігація і нова видима нумерація версій. Попередні записи історії наведено нижче.']],['2.1 · 12.12.2026',['Календар на головній, згортання бюджету та підзадач, час завдань і нагадування при відкритій програмі, редагування обладнання із заявки, спрощений довідник обладнання, вибір контактів у сумісному браузері.']],['2.0 · 11.12.2026',['Вебверсія PWA, хмарна синхронізація з перевіркою конфліктів, виправлення видалення заявок і обліку боргу.']],['1.20 · 11.12.2026',['Введення реального залишку та автоматичний розрахунок коригування.','Збереження коригувань окремо від доходів і витрат.','Редагування контрагентів і обладнання, об’єднання контрагентів.']],['1.19 · 11.12.2026',['Компактне нижнє меню та окрема прокручувана область.','Приховано дубльований підсумок бюджету.','Видима кнопка нового завдання, кнопка підзадачі та ширше поле дати.','Підказки наявного обладнання, пошук за частинами слів.','Очищення нульових значень при введенні чисел.','Історія оновлень у налаштуваннях.']],['1.18',['Розширені налаштування рахунків, категорій, графіка, валют, календаря та експорту.','PIN і налаштування нагадувань у відкритій програмі.']],['1.17',['Меню налаштувань, коригування залишків, резервні копії.']],['1.16',['Кольорові суми операцій, таблиця рахунків, робочі години.']],['1.15',['Таблиці банків, робочі години, підказки довідників.']],['1.14',['Теми оформлення, календар, поле несправності.']],['1.13',['Бюджет і календар окремими вкладками, контактні особи.']],['1.12',['Журнал заявок, довідники контрагентів та обладнання.']],['1.11',['Назва «Мій облік», заявки та заощадження.']]]){const entry=mk('details');entry.className='version-entry';entry.open=v.startsWith('2.1');entry.append(mk('summary',v));const ul=mk('ul');for(const item of items)ul.append(mk('li',item));entry.append(ul);about.append(entry);}about.append(mk('p','Телефонна книга доступна у сумісному браузері. Біометрія та фонові сповіщення не реалізовані.'));
+const about=section('Версія програми · 2.17 (веб)');about.append(mk('h3','Історія оновлень'));for(const [v,items] of [['2.17 · 21.12.2026',['Місячний робочий табель, час зміни, понаднормові й окремі позначки відсутності.']],['2.16.1 · 20.12.2026',['Виправлено прозорість вікон автомобіля у світлій темі.']],['2.16 · 20.12.2026',['Витрата пального від повного бака, статистика кілометражу, автоматичне заповнення калькулятора, сортування завдань і підзавдань, регулювання шрифту та інтервалів.']],['2.15 · 17.12.2026',['Графічні картки, статистика фінансів, авто та виплат за періодами; калькулятор пального і графік ресурсу ТО.']],['2.14 · 14.12.2026',['Планування бюджету, очікувана дата отримання замовлень, справи в календарі, контрастні списки вибору.']],['2.13 · 13.12.2026',['Створення завдань і заявок з календаря: кнопки під календарем та тривале натискання на дату.']],['2.12 · 13.12.2026',['Планове ТО переміщено вище витрат на авто на головному екрані.']],['2.9 · 13.12.2026',['Видимий список запчастин, ручне введення, вибір СТО з телефонної книги та номер телефону.']],['2.8 · 13.12.2026',['Вибір майстра / СТО з історії та придбаних запчастин у ремонті без повторного списання.']],['2.7 · 13.12.2026',['Автоматичний план ТО за регламентом та історією ремонтів, нагадування про заміни і перевірки.']],['2.6 · 13.12.2026',['Експериментальний імпорт PDF DOK.ua, приймання через меню Поділитися, перевірка суми і збереження неоплачених позицій.']],['2.5 · 13.12.2026',['Картка автомобіля з VIN, моделлю, роком, двигуном і потужністю; локальне збереження.']],['2.4 · 13.12.2026',['Прибрано поле доставки для нових покупок запчастин. Історичні витрати збережено.']],['2.3 · 13.12.2026',['Повна історія ремонтів і ТО, включно із запчастинами та діагностикою.']],['2.2 · 13.12.2026',['Імпорт посилань і скопійованого тексту DOK.ua, системне меню Поділитися, доставка та підтвердження списання.']],['2.1 · 13.12.2026',['Виправлено запуск головного меню та календаря, відновлено застосування теми.']],['2.0 · 13.12.2026',['Регламент ТО за вузлами автомобіля, редагування інтервалів, прострочені та найближчі ТО, графічна навігація і нова видима нумерація версій. Попередні записи історії наведено нижче.']],['2.1 · 12.12.2026',['Календар на головній, згортання бюджету та підзадач, час завдань і нагадування при відкритій програмі, редагування обладнання із заявки, спрощений довідник обладнання, вибір контактів у сумісному браузері.']],['2.0 · 11.12.2026',['Вебверсія PWA, хмарна синхронізація з перевіркою конфліктів, виправлення видалення заявок і обліку боргу.']],['1.20 · 11.12.2026',['Введення реального залишку та автоматичний розрахунок коригування.','Збереження коригувань окремо від доходів і витрат.','Редагування контрагентів і обладнання, об’єднання контрагентів.']],['1.19 · 11.12.2026',['Компактне нижнє меню та окрема прокручувана область.','Приховано дубльований підсумок бюджету.','Видима кнопка нового завдання, кнопка підзадачі та ширше поле дати.','Підказки наявного обладнання, пошук за частинами слів.','Очищення нульових значень при введенні чисел.','Історія оновлень у налаштуваннях.']],['1.18',['Розширені налаштування рахунків, категорій, графіка, валют, календаря та експорту.','PIN і налаштування нагадувань у відкритій програмі.']],['1.17',['Меню налаштувань, коригування залишків, резервні копії.']],['1.16',['Кольорові суми операцій, таблиця рахунків, робочі години.']],['1.15',['Таблиці банків, робочі години, підказки довідників.']],['1.14',['Теми оформлення, календар, поле несправності.']],['1.13',['Бюджет і календар окремими вкладками, контактні особи.']],['1.12',['Журнал заявок, довідники контрагентів та обладнання.']],['1.11',['Назва «Мій облік», заявки та заощадження.']]]){const entry=mk('details');entry.className='version-entry';entry.open=v.startsWith('2.1');entry.append(mk('summary',v));const ul=mk('ul');for(const item of items)ul.append(mk('li',item));entry.append(ul);about.append(entry);}about.append(mk('p','Телефонна книга доступна у сумісному браузері. Біометрія та фонові сповіщення не реалізовані.'));
 } catch(e){console.error('Settings extension',e);}
 
 // Numeric input behavior, including dynamically created dialogs.

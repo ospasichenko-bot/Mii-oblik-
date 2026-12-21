@@ -374,3 +374,19 @@ html[data-theme=light] select{color-scheme:light}html[data-theme=dark] select,ht
 .vehicle-telemetry{margin:14px 0;padding-top:14px;border-top:1px solid var(--line)}
 
 .task-settings-preview>div+div{margin-top:var(--task-space,3px)}
+/* Work calendar and monthly timesheet. */
+#agenda-work-page,#agenda-edit{margin:8px 0 10px}
+body[data-page=work-calendar] #agenda-work-page{display:none}
+#timesheet-dialog{width:min(96vw,820px);max-height:90dvh;background:var(--surface,#fff);color:var(--fg,#142234);border:1px solid var(--line);border-radius:16px}
+.timesheet-panel{padding:14px}
+.timesheet-scroll{overflow:auto;max-height:56dvh;margin:12px 0}
+.timesheet-scroll table{border-collapse:collapse;width:100%;white-space:nowrap}
+.timesheet-scroll :is(th,td){padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.timesheet-scroll thead{position:sticky;top:0;background:var(--field,#f3f5f7)}
+.timesheet-scroll tbody button{padding:6px 8px;min-height:36px}
+.timesheet-scroll [data-leave=unpaid] td:last-child{color:var(--danger)}
+#shift-fields,#leave-fields{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.shift-inputs{display:flex;gap:10px;flex-wrap:wrap}
+#leave-fields label{display:block;margin:6px 0}
+
+.day-leave{display:none}.day[data-leave] .day-leave{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e67e22}.day[data-leave=vacation] .day-leave{background:#22c55e}.day[data-leave=sick] .day-leave{background:#38bdf8}
